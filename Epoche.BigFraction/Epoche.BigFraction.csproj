@@ -6,16 +6,16 @@
 	<LangVersion>latest</LangVersion>
 	<ImplicitUsings>true</ImplicitUsings>
 	<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-	<Authors>Josh Lang</Authors>
+	<Authors>Josh Langs</Authors>
 	<Description>An arbitrary precision decimal library for C#</Description>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
-	<RepositoryUrl>https://github.com/joshlang/BigFraction</RepositoryUrl>
+	<RepositoryUrl>https://github.com/joshlangs/BigFraction</RepositoryUrl>
 	<RepositoryType>git</RepositoryType>
 	<PackageTags>Arbitrary;  Precision; C#; Decimal</PackageTags>
 	<PackageId>BigFraction</PackageId>
 	<PackageLicenseFile>LICENSE.txt</PackageLicenseFile>
 	<PackageProjectUrl>https://github.com/joshlang/BigFraction</PackageProjectUrl>
-	<Version>1.0.4</Version>
+	<Version>1.0.5</Version>
   </PropertyGroup>
 
   <ItemGroup>
