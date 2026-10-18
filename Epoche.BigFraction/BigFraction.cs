@@ -8,10 +8,10 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
     public const int MaxPowerOfTen = 10000;
 
     static readonly BigInteger Ten = 10;
-    static List<BigInteger> PowersOfTen = new() { BigInteger.One };
+    static List<BigInteger> PowersOfTen = [BigInteger.One];
     public static readonly BigFraction Zero;
-    static readonly BigFraction[] OneToNine = new BigFraction[] { 1, 2, 3, 4, 5, 6, 7, 8, 9 };
-    static readonly BigFraction[] NegativeOneToNine = new BigFraction[] { -1, -2, -3, -4, -5, -6, -7, -8, -9 };
+    static readonly BigFraction[] OneToNine = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    static readonly BigFraction[] NegativeOneToNine = [-1, -2, -3, -4, -5, -6, -7, -8, -9];
 
     public static BigInteger GetPowerOfTen(int power)
     {
