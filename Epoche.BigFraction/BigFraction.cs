@@ -608,7 +608,12 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         {
             return Zero;
         }
-        return new BigFraction(Numerator, DecimalString.Length + power);
+        var totalLength = DecimalString.Length + power;
+        if (totalLength < power)
+        {
+            throw new ArgumentOutOfRangeException(nameof(power), "");
+        }
+        return new BigFraction(Numerator, totalLength);
     }
 
     public decimal ToApproximateDecimal() => decimal.Parse(ToString(), CultureInfo.InvariantCulture);
