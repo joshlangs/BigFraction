@@ -213,7 +213,7 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         }
 
         char[]? rented = null;
-        Span<char> combined = combinedLength <= 256 ? stackalloc char[combinedLength] : (rented = ArrayPool<char>.Shared.Rent(combinedLength));
+        Span<char> combined = combinedLength <= 256 ? stackalloc char[combinedLength] : (rented = ArrayPool<char>.Shared.Rent(combinedLength)).AsSpan(0, combinedLength);
         wholeString.CopyTo(combined);
         decimalString.CopyTo(combined[wholeString.Length..]);
         var ok = BigInteger.TryParse(combined, out numerator);
