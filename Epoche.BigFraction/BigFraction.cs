@@ -1,4 +1,6 @@
-﻿using System.Diagnostics;
+﻿using System.Buffers;
+using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 
 namespace Epoche;
@@ -82,7 +84,7 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
                 numerator = -numerator;
             }
 
-            var numString = numerator.ToString("R");
+            var numString = numerator.ToString("R", CultureInfo.InvariantCulture);
             var wholeLength = numString.Length - denominatorPower;
             if (wholeLength < 0)
             {
@@ -92,17 +94,12 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
 
             var whole = wholeLength == 0 ? BigInteger.Zero : BigInteger.Parse(numString.AsSpan(0, wholeLength));
             var decString = numString.AsSpan(wholeLength);
-            if (decString.Length > 0 && decString[0] == '-')
-            {
-                decString = decString[1..];
-            }
             var trailingZeroes = 0;
             for (var x = decString.Length - 1; x >= 0; --x)
             {
                 if (decString[x] == '0')
                 {
                     ++trailingZeroes;
-                    --denominatorPower;
                 }
                 else
                 {
@@ -215,10 +212,16 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
             return true;
         }
 
-        Span<char> combined = stackalloc char[combinedLength];
+        char[]? rented = null;
+        Span<char> combined = combinedLength <= 256 ? stackalloc char[combinedLength] : (rented = ArrayPool<char>.Shared.Rent(combinedLength));
         wholeString.CopyTo(combined);
         decimalString.CopyTo(combined[wholeString.Length..]);
-        if (BigInteger.TryParse(combined, out numerator))
+        var ok = BigInteger.TryParse(combined, out numerator);
+        if (rented is not null)
+        {
+            ArrayPool<char>.Shared.Return(rented);
+        }
+        if (ok)
         {
             bigFraction = negative
                 ? new BigFraction(decimalString.ToString(), wholeString.Length > 0 ? -BigInteger.Parse(wholeString) : BigInteger.Zero, -numerator)
@@ -256,7 +259,7 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         }
         if (DecimalString.Length == 0)
         {
-            return WholeNumber.TryFormat(dest, out written, "R");
+            return WholeNumber.TryFormat(dest, out written, "R", CultureInfo.InvariantCulture);
         }
         if (WholeNumber.IsZero)
         {
@@ -278,7 +281,7 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         }
         else
         {
-            if (!WholeNumber.TryFormat(dest[written..], out var wholeWritten, "R"))
+            if (!WholeNumber.TryFormat(dest[written..], out var wholeWritten, "R", CultureInfo.InvariantCulture))
             {
                 return false;
             }
@@ -305,10 +308,10 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         }
         if (DecimalString.Length == 0)
         {
-            return WholeNumber.ToString("R");
+            return WholeNumber.ToString("R", CultureInfo.InvariantCulture);
         }
         var wholeIsZero = WholeNumber.IsZero;
-        var whole = wholeIsZero ? Numerator.Sign < 0 ? "-0" : "0" : WholeNumber.ToString("R");
+        var whole = wholeIsZero ? Numerator.Sign < 0 ? "-0" : "0" : WholeNumber.ToString("R", CultureInfo.InvariantCulture);
         var length = whole.Length + 1 + decimalString!.Length;
         var str = string.Create(length, (whole, decimalString), (chars, state) =>
         {
@@ -345,10 +348,10 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         }
         if (outputLength == 0)
         {
-            return WholeNumber.ToString("R");
+            return WholeNumber.ToString("R", CultureInfo.InvariantCulture);
         }
         var wholeIsZero = WholeNumber.IsZero;
-        var whole = wholeIsZero ? Numerator.Sign < 0 ? "-0" : "0" : WholeNumber.ToString("R");
+        var whole = wholeIsZero ? Numerator.Sign < 0 ? "-0" : "0" : WholeNumber.ToString("R", CultureInfo.InvariantCulture);
         var length = whole.Length + 1 + outputLength;
         var str = string.Create(length, (whole, decimalString), (chars, state) =>
         {
@@ -370,7 +373,7 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
     public bool Equals(in BigInteger other) => DecimalString.Length == 0 && WholeNumber == other;
     public bool Equals(long other) => DecimalString.Length == 0 && WholeNumber == other;
     public bool Equals(int other) => Equals((long)other);
-    public override int GetHashCode() => WholeNumber.GetHashCode() + DecimalString.GetHashCode();
+    public override int GetHashCode() => HashCode.Combine(WholeNumber, DecimalString);
 
     public int CompareTo(BigFraction other) => CompareTo(in other);
 
@@ -452,8 +455,8 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
 
     public static implicit operator BigFraction(int value) => new("", value, value);
     public static implicit operator BigFraction(long value) => new("", value, value);
-    public static implicit operator BigFraction(decimal value) => Parse(value.ToString());
-    public static explicit operator BigFraction(double value) => Parse(value.ToString("F20"));
+    public static implicit operator BigFraction(decimal value) => Parse(value.ToString(CultureInfo.InvariantCulture));
+    public static explicit operator BigFraction(double value) => Parse(value.ToString("F20", CultureInfo.InvariantCulture));
     public static implicit operator BigFraction(in BigInteger value) => new("", value, value);
 
     public override bool Equals(object? obj) => obj switch
@@ -608,8 +611,8 @@ public readonly struct BigFraction : IEquatable<BigFraction>, IEquatable<BigInte
         return new BigFraction(Numerator, DecimalString.Length + power);
     }
 
-    public decimal ToApproximateDecimal() => decimal.Parse(ToString());
-    public double ToApproximateDouble() => double.Parse(ToString());
+    public decimal ToApproximateDecimal() => decimal.Parse(ToString(), CultureInfo.InvariantCulture);
+    public double ToApproximateDouble() => double.Parse(ToString(), CultureInfo.InvariantCulture);
 
     public BigFraction Truncate(int decimalCount)
     {
